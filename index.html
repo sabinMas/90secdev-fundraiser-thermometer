@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fundraiser Thermometer</title>
+<style>
+  :root {
+    --bg: #0f1419;
+    --panel: #1a2029;
+    --panel-2: #232b36;
+    --border: #2e3844;
+    --text: #e6edf3;
+    --muted: #8b98a9;
+    --accent: #ff4d4d;
+    --accent-2: #ff8a3d;
+    --good: #3ddc84;
+    --shadow: rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #182230, var(--bg));
+    color: var(--text);
+    min-height: 100vh;
+    padding: 20px 16px 60px;
+    line-height: 1.5;
+  }
+
+  .wrap {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-top: 4px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: 0 8px 30px var(--shadow);
+  }
+
+  .stats {
+    display: flex;
+    justify-content: space-around;
+    text-align: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .stat .value {
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .stat .value.raised { color: var(--good); }
+  .stat .label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .percent-line {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 10px;
+  }
+  .percent-line b { color: var(--text); }
+
+  /* Thermometer */
+  .thermo-area {
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 6px;
+  }
+  .thermo {
+    position: relative;
+    width: 70px;
+    height: 320px;
+  }
+  .tube {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 36px;
+    height: 280px;
+    background: var(--panel-2);
+    border: 3px solid var(--border);
+    border-radius: 18px 18px 0 0;
+    overflow: hidden;
+  }
+  .fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    background: linear-gradient(to top, var(--accent), var(--accent-2));
+    border-radius: 0;
+    transition: height 1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .bulb {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 64px;
+    height: 64px;
+    background: linear-gradient(to top, var(--accent), var(--accent-2));
+    border: 3px solid var(--border);
+    border-radius: 50%;
+    z-index: 2;
+    box-shadow: inset 0 -6px 12px rgba(0,0,0,0.25);
+  }
+  .ticks {
+    position: absolute;
+    top: 0;
+    right: -40px;
+    height: 280px;
+    width: 40px;
+  }
+  .tick {
+    position: absolute;
+    right: 0;
+    font-size: 0.7rem;
+    color: var(--muted);
+    transform: translateY(-50%);
+    white-space: nowrap;
+  }
+  .tick::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    top: 50%;
+    width: 6px;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* Forms */
+  .field-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .field {
+    flex: 1 1 140px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+  input {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 1rem;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus { border-color: var(--accent-2); }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-weight: 600;
+    padding: 12px 16px;
+    transition: transform 0.08s, filter 0.15s;
+    color: #fff;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    width: 100%;
+    margin-top: 14px;
+  }
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-ghost {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover { color: var(--text); }
+
+  .section-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .section-title h2 {
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .section-title .count {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  ul.donors { list-style: none; }
+  .donor {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 4px;
+    border-bottom: 1px solid var(--border);
+    animation: pop 0.4s ease;
+  }
+  .donor:last-child { border-bottom: none; }
+  .donor .info { display: flex; flex-direction: column; min-width: 0; }
+  .donor .name {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .donor .time { font-size: 0.72rem; color: var(--muted); }
+  .donor .amt {
+    color: var(--good);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .donor .del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 1.1rem;
+    padding: 4px 8px;
+    width: auto;
+  }
+  .donor .del:hover { color: var(--accent); }
+
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 24px 0;
+    font-size: 0.9rem;
+  }
+
+  .goal-reached {
+    text-align: center;
+    color: var(--good);
+    font-weight: 700;
+    margin-top: 8px;
+    display: none;
+  }
+
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* --- Projector mode --- */
+  .exit-projector {
+    display: none;
+    position: fixed;
+    top: 18px;
+    right: 18px;
+    z-index: 50;
+    width: auto;
+    padding: 10px 18px;
+    font-size: 1rem;
+  }
+
+  body.projector {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+  }
+  body.projector .wrap { max-width: none; width: 100%; }
+
+  /* Hide everything except the thermometer card */
+  body.projector header,
+  body.projector .card:not(#thermoCard),
+  body.projector .goal-editor { display: none; }
+
+  body.projector #thermoCard {
+    background: none;
+    border: none;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100vh;
+  }
+
+  body.projector .exit-projector { display: block; }
+
+  /* Hide the goal stat; enlarge the raised total */
+  body.projector .stats { margin-bottom: 0; }
+  body.projector .stats .stat:not(.raised-stat) { display: none; }
+  body.projector .stats .value.raised { font-size: clamp(3rem, 12vw, 7rem); }
+  body.projector .stats .label { font-size: 1rem; }
+
+  /* Giant thermometer */
+  body.projector .thermo-area { padding: 24px 0; }
+  body.projector .thermo {
+    width: 120px;
+    height: min(62vh, 560px);
+  }
+  body.projector .tube {
+    width: 64px;
+    height: calc(100% - 50px);
+    border-width: 5px;
+  }
+  body.projector .bulb {
+    width: 108px;
+    height: 108px;
+    border-width: 5px;
+  }
+  body.projector .ticks {
+    right: -72px;
+    width: 72px;
+    height: calc(100% - 50px);
+  }
+  body.projector .tick { font-size: 1.05rem; }
+
+  body.projector .percent-line { font-size: clamp(1.5rem, 6vw, 3rem); }
+  body.projector .goal-reached { font-size: clamp(1.4rem, 5vw, 2.6rem); margin-top: 16px; }
+
+  @media (max-width: 480px) {
+    header h1 { font-size: 1.35rem; }
+    .stat .value { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+<button class="btn-ghost exit-projector" id="exitProjectorBtn" title="Exit projector mode (Esc)">✕ Exit</button>
+<div class="wrap">
+  <header>
+    <h1>🌡️ Fundraiser Thermometer</h1>
+    <p>Track every donation toward your goal</p>
+  </header>
+
+  <!-- Goal + Thermometer -->
+  <div class="card" id="thermoCard">
+    <div class="stats">
+      <div class="stat raised-stat">
+        <div class="value raised" id="raisedVal">$0</div>
+        <div class="label">Raised</div>
+      </div>
+      <div class="stat">
+        <div class="value" id="goalVal">$0</div>
+        <div class="label">Goal</div>
+      </div>
+    </div>
+
+    <div class="thermo-area">
+      <div class="thermo">
+        <div class="tube"><div class="fill" id="fill"></div></div>
+        <div class="bulb"></div>
+        <div class="ticks" id="ticks"></div>
+      </div>
+    </div>
+
+    <div class="percent-line"><b id="pct">0%</b> of goal reached</div>
+    <div class="goal-reached" id="goalReached">🎉 Goal reached! Thank you!</div>
+
+    <div class="goal-editor">
+      <div class="field-row" style="margin-top:16px;">
+        <div class="field">
+          <label for="goalInput">Set goal amount</label>
+          <input type="number" id="goalInput" min="1" step="1" placeholder="10000" inputmode="decimal">
+        </div>
+      </div>
+      <button class="btn-primary" id="setGoalBtn">Update Goal</button>
+      <button class="btn-ghost" id="projectorBtn" style="width:100%; margin-top:10px;">📺 Projector mode</button>
+    </div>
+  </div>
+
+  <!-- Add donation -->
+  <div class="card">
+    <div class="section-title"><h2>Add a donation</h2></div>
+    <div class="field-row">
+      <div class="field">
+        <label for="donorName">Donor name</label>
+        <input type="text" id="donorName" placeholder="Jane Doe" maxlength="60">
+      </div>
+      <div class="field">
+        <label for="donorAmt">Amount</label>
+        <input type="number" id="donorAmt" min="0.01" step="0.01" placeholder="50" inputmode="decimal">
+      </div>
+    </div>
+    <button class="btn-primary" id="addBtn">Add Donation</button>
+  </div>
+
+  <!-- Donor list -->
+  <div class="card">
+    <div class="section-title">
+      <h2>Donors</h2>
+      <span class="count" id="donorCount">0 donations</span>
+    </div>
+    <ul class="donors" id="donorList"></ul>
+    <div style="margin-top:16px;">
+      <button class="btn-ghost" id="clearBtn" style="width:100%;">Clear all data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "fundraiser-thermometer-v1";
+
+  var state = { goal: 10000, donations: [] };
+
+  // --- Persistence ---
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          state.goal = Number(parsed.goal) > 0 ? Number(parsed.goal) : 10000;
+          state.donations = Array.isArray(parsed.donations) ? parsed.donations : [];
+        }
+      }
+    } catch (e) { /* ignore corrupt storage */ }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) { /* storage may be unavailable */ }
+  }
+
+  // --- Helpers ---
+  function totalRaised() {
+    return state.donations.reduce(function (sum, d) { return sum + d.amount; }, 0);
+  }
+
+  function fmtMoney(n) {
+    var hasCents = Math.round(n * 100) % 100 !== 0;
+    return "$" + n.toLocaleString(undefined, {
+      minimumFractionDigits: hasCents ? 2 : 0,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function fmtTime(ts) {
+    var d = new Date(ts);
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric" }) +
+      " · " + d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // --- Rendering ---
+  var fillEl = document.getElementById("fill");
+  var ticksEl = document.getElementById("ticks");
+  var raisedValEl = document.getElementById("raisedVal");
+  var goalValEl = document.getElementById("goalVal");
+  var pctEl = document.getElementById("pct");
+  var goalReachedEl = document.getElementById("goalReached");
+  var donorListEl = document.getElementById("donorList");
+  var donorCountEl = document.getElementById("donorCount");
+
+  function renderTicks() {
+    ticksEl.innerHTML = "";
+    var steps = 4; // 0,25,50,75,100
+    for (var i = 0; i <= steps; i++) {
+      var frac = i / steps;
+      var tick = document.createElement("div");
+      tick.className = "tick";
+      tick.style.bottom = (frac * 100) + "%";
+      tick.style.top = "auto";
+      tick.textContent = fmtMoney(state.goal * frac);
+      ticksEl.appendChild(tick);
+    }
+  }
+
+  function render() {
+    var raised = totalRaised();
+    var pct = state.goal > 0 ? (raised / state.goal) * 100 : 0;
+    var clamped = Math.max(0, Math.min(100, pct));
+
+    raisedValEl.textContent = fmtMoney(raised);
+    goalValEl.textContent = fmtMoney(state.goal);
+    pctEl.textContent = Math.round(pct) + "%";
+    fillEl.style.height = clamped + "%";
+    goalReachedEl.style.display = raised >= state.goal && state.goal > 0 ? "block" : "none";
+
+    renderTicks();
+
+    // Donor list (newest first)
+    donorCountEl.textContent = state.donations.length +
+      (state.donations.length === 1 ? " donation" : " donations");
+
+    if (state.donations.length === 0) {
+      donorListEl.innerHTML = '<div class="empty">No donations yet. Add the first one above!</div>';
+      return;
+    }
+
+    donorListEl.innerHTML = "";
+    state.donations.slice().reverse().forEach(function (d) {
+      var li = document.createElement("li");
+      li.className = "donor";
+      li.innerHTML =
+        '<div class="info">' +
+          '<span class="name">' + escapeHtml(d.name) + '</span>' +
+          '<span class="time">' + fmtTime(d.time) + '</span>' +
+        '</div>' +
+        '<span class="amt">' + fmtMoney(d.amount) + '</span>' +
+        '<button class="del" title="Remove" data-id="' + d.id + '">✕</button>';
+      donorListEl.appendChild(li);
+    });
+  }
+
+  // --- Actions ---
+  function setGoal() {
+    var input = document.getElementById("goalInput");
+    var val = parseFloat(input.value);
+    if (!(val > 0)) {
+      input.focus();
+      return;
+    }
+    state.goal = val;
+    save();
+    render();
+  }
+
+  function addDonation() {
+    var nameEl = document.getElementById("donorName");
+    var amtEl = document.getElementById("donorAmt");
+    var name = nameEl.value.trim();
+    var amt = parseFloat(amtEl.value);
+
+    if (!name) { nameEl.focus(); return; }
+    if (!(amt > 0)) { amtEl.focus(); return; }
+
+    state.donations.push({
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: name,
+      amount: Math.round(amt * 100) / 100,
+      time: Date.now()
+    });
+    save();
+    render();
+
+    nameEl.value = "";
+    amtEl.value = "";
+    nameEl.focus();
+  }
+
+  function removeDonation(id) {
+    state.donations = state.donations.filter(function (d) { return d.id !== id; });
+    save();
+    render();
+  }
+
+  function clearAll() {
+    if (!window.confirm("Clear the goal and all donations? This cannot be undone.")) return;
+    state.goal = 10000;
+    state.donations = [];
+    save();
+    document.getElementById("goalInput").value = "";
+    render();
+  }
+
+  // --- Events ---
+  function setProjector(on) {
+    document.body.classList.toggle("projector", on);
+  }
+
+  document.getElementById("projectorBtn").addEventListener("click", function () {
+    setProjector(true);
+  });
+  document.getElementById("exitProjectorBtn").addEventListener("click", function () {
+    setProjector(false);
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && document.body.classList.contains("projector")) {
+      setProjector(false);
+    }
+  });
+
+  document.getElementById("setGoalBtn").addEventListener("click", setGoal);
+  document.getElementById("addBtn").addEventListener("click", addDonation);
+  document.getElementById("clearBtn").addEventListener("click", clearAll);
+
+  document.getElementById("goalInput").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") setGoal();
+  });
+  document.getElementById("donorAmt").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") addDonation();
+  });
+  document.getElementById("donorName").addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("donorAmt").focus();
+  });
+
+  donorListEl.addEventListener("click", function (e) {
+    var btn = e.target.closest(".del");
+    if (btn) removeDonation(btn.getAttribute("data-id"));
+  });
+
+  // --- Init ---
+  load();
+  document.getElementById("goalInput").value = state.goal;
+  render();
+})();
+</script>
+</body>
+</html>
